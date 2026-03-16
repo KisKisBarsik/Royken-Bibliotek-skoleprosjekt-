@@ -1,0 +1,25 @@
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+
+# Firebase Hosting cache
+.cache/
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Environment og hemmeligheter
+.env
+.env.local
+.env.production
+
+# OS-filer
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/

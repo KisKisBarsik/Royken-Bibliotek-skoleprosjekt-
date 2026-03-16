@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Røyken VGS – Digitalt Bibliotek</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📚</text></svg>" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;0,8..60,600;1,8..60,400&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./CSS/style.css" />
+</head>
+<body>
+
+  <!-- ════════════════════════════════════════
+       HEADER / NAVIGASJON
+  ════════════════════════════════════════ -->
+  <header id="main-header">
+    <div class="header-inner">
+
+      <!-- Logo -->
+      <div class="logo" onclick="navigate('home')" role="button" tabindex="0" aria-label="Gå til forsiden">
+        <div class="logo-icon" aria-hidden="true">📚</div>
+        <div class="logo-text">
+          <span class="logo-title">Røyken VGS</span>
+          <span class="logo-sub">Digitalt Bibliotek</span>
+        </div>
+      </div>
+
+      <!-- Hamburger (mobil) -->
+      <button class="hamburger" id="hamburger-btn" aria-label="Meny" onclick="toggleMobileMenu()">
+        <span></span><span></span><span></span>
+      </button>
+
+      <!-- Navigasjonslenker -->
+      <nav id="main-nav" aria-label="Hovednavigasjon">
+        <button class="nav-btn" onclick="navigate('home')" data-page="home">Hjem</button>
+        <button class="nav-btn" onclick="navigate('books')" data-page="books">Bøker</button>
+        <button class="nav-btn" onclick="navigate('faq')" data-page="faq">Hjelp / FAQ</button>
+        <!-- Admin-knapp – vises kun for administratorer via JS -->
+        <button class="nav-btn admin-only" id="nav-admin-btn" onclick="navigate('admin')" style="display:none" data-page="admin">
+          🛡️ Admin
+        </button>
+        <!-- Bruker-meny – fylles ut av auth.js -->
+        <div id="user-nav"></div>
+      </nav>
+
+    </div>
+  </header>
+
+  <!-- ════════════════════════════════════════
+       TOAST-VARSLER
+  ════════════════════════════════════════ -->
+  <div id="toast-container" role="alert" aria-live="polite"></div>
+
+  <!-- ════════════════════════════════════════
+       LASTINDIKATOR (global spinner)
+  ════════════════════════════════════════ -->
+  <div id="global-loader" class="global-loader" aria-hidden="true">
+    <div class="spinner-lg"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       HOVED-INNHOLD  (sider veksles med JS)
+  ════════════════════════════════════════ -->
+  <main id="main-content">
+
+    <!-- ── HJEMMESIDE ───────────────────────── -->
+    <section id="page-home" class="page active" aria-label="Forside">
+
+      <div class="hero">
+        <div class="hero-ornament" aria-hidden="true">📖</div>
+        <h1>Røyken VGS<br>Digitalt Bibliotek</h1>
+        <p>Utforsk, anmeld og del bøker med dine medelever.<br>Et felles sted for litteratur og kunnskap.</p>
+        <div class="hero-actions">
+          <button class="btn btn-primary" onclick="navigate('books')">
+            📚 Utforsk bøker
+          </button>
+          <button class="btn btn-secondary" id="hero-cta-btn">
+            Logg inn for å bidra
+          </button>
+        </div>
+      </div>
+
+      <!-- Statistikk-kort -->
+      <div class="stats-grid" id="home-stats" aria-label="Bibliotekstatistikk"></div>
+
+      <!-- Nylig lagt til -->
+      <div class="section-wrap">
+        <div class="section-head">
+          <h2 class="section-title">✨ Nylig lagt til</h2>
+          <button class="btn btn-secondary btn-sm" onclick="navigate('books')">Se alle →</button>
+        </div>
+        <div id="recent-books" class="card-grid" aria-label="Nyeste bøker"></div>
+      </div>
+
+    </section>
+
+    <!-- ── BØKER (oversikt) ─────────────────── -->
+    <section id="page-books" class="page" aria-label="Alle bøker">
+
+      <div class="section-head">
+        <h2 class="section-title">📚 Alle bøker</h2>
+        <button
+          class="btn btn-primary btn-sm"
+          id="add-book-btn"
+          onclick="openModal('modal-add-book')"
+          style="display:none"
+          aria-label="Legg til ny bok"
+        >
+          ＋ Legg til bok
+        </button>
+      </div>
+
+      <!-- Søk & filter -->
+      <div class="search-bar" role="search">
+        <div class="search-input-wrap">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input
+            type="search"
+            id="search-input"
+            placeholder="Søk etter tittel eller forfatter…"
+            oninput="filterBooks()"
+            aria-label="Søk i bibliotekets bøker"
+          />
+        </div>
+        <select
+          class="filter-select"
+          id="filter-category"
+          onchange="filterBooks()"
+          aria-label="Filtrer etter kategori"
+        >
+          <option value="">Alle kategorier</option>
+        </select>
+        <select
+          class="filter-select"
+          id="filter-sort"
+          onchange="filterBooks()"
+          aria-label="Sortering"
+        >
+          <option value="newest">Nyeste først</option>
+          <option value="rating">Høyest vurdering</option>
+          <option value="title">Tittel A–Å</option>
+          <option value="reviews">Flest anmeldelser</option>
+        </select>
+      </div>
+
+      <!-- Antall treff -->
+      <p id="books-count" class="books-count" aria-live="polite"></p>
+
+      <!-- Bokgrid -->
+      <div id="books-list" class="card-grid" aria-label="Bokliste"></div>
+
+    </section>
+
+    <!-- ── BOK-DETALJ ────────────────────────── -->
+    <section id="page-book-detail" class="page" aria-label="Bokdetaljer">
+      <button
+        class="btn btn-secondary btn-sm back-btn"
+        onclick="navigate('books')"
+        aria-label="Tilbake til boklisten"
+      >
+        ← Tilbake til bøker
+      </button>
+      <div id="book-detail-content"></div>
+    </section>
+
+    <!-- ── LOGG INN ──────────────────────────── -->
+    <section id="page-login" class="page" aria-label="Logg inn">
+      <div class="auth-wrap">
+        <div class="card auth-card">
+          <div class="auth-ornament" aria-hidden="true">🔑</div>
+          <h2 class="auth-title">Logg inn</h2>
+          <p class="auth-sub">Velkommen tilbake til biblioteket</p>
+
+          <div class="form-group">
+            <label for="login-email">E-post</label>
+            <input
+              type="email"
+              id="login-email"
+              placeholder="din@epost.no"
+              autocomplete="email"
+            />
+          </div>
+          <div class="form-group">
+            <label for="login-password">Passord</label>
+            <input
+              type="password"
+              id="login-password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="doLogin()">
+            Logg inn
+          </button>
+          <p class="auth-switch">
+            Har du ikke konto?
+            <a onclick="navigate('register')" role="button" tabindex="0">Registrer deg</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── REGISTRER ─────────────────────────── -->
+    <section id="page-register" class="page" aria-label="Registrer deg">
+      <div class="auth-wrap">
+        <div class="card auth-card">
+          <div class="auth-ornament" aria-hidden="true">📝</div>
+          <h2 class="auth-title">Registrer deg</h2>
+          <p class="auth-sub">Bli med i biblioteket – helt gratis</p>
+
+          <div class="form-group">
+            <label for="reg-name">Fullt navn</label>
+            <input
+              type="text"
+              id="reg-name"
+              placeholder="Ditt navn"
+              autocomplete="name"
+            />
+          </div>
+          <div class="form-group">
+            <label for="reg-email">E-post</label>
+            <input
+              type="email"
+              id="reg-email"
+              placeholder="din@epost.no"
+              autocomplete="email"
+            />
+          </div>
+          <div class="form-group">
+            <label for="reg-password">Passord</label>
+            <input
+              type="password"
+              id="reg-password"
+              placeholder="Minst 6 tegn"
+              autocomplete="new-password"
+            />
+            <span class="form-hint">Passordet må være minst 6 tegn</span>
+          </div>
+
+          <button class="btn btn-primary btn-full" onclick="doRegister()">
+            Opprett konto
+          </button>
+          <p class="auth-switch">
+            Har du allerede konto?
+            <a onclick="navigate('login')" role="button" tabindex="0">Logg inn</a>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ADMIN-PANEL ───────────────────────── -->
+    <section id="page-admin" class="page" aria-label="Administrasjonspanel">
+
+      <div class="admin-header">
+        <span class="admin-icon" aria-hidden="true">🛡️</span>
+        <div>
+          <h2>Administrasjonspanel</h2>
+          <p>Administrer rapporter, brukere og innhold i biblioteket</p>
+        </div>
+      </div>
+
+      <!-- Faner -->
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" role="tab" aria-selected="true"  onclick="switchAdminTab('reports')">⚠️ Rapporter</button>
+        <button class="tab-btn"        role="tab" aria-selected="false" onclick="switchAdminTab('books')">📚 Alle bøker</button>
+        <button class="tab-btn"        role="tab" aria-selected="false" onclick="switchAdminTab('users')">👤 Brukere</button>
+      </div>
+
+      <!-- Faneinnhold -->
+      <div id="admin-tab-reports" class="tab-pane active" role="tabpanel"></div>
+      <div id="admin-tab-books"   class="tab-pane"        role="tabpanel"></div>
+      <div id="admin-tab-users"   class="tab-pane"        role="tabpanel"></div>
+
+    </section>
+
+    <!-- ── FAQ ──────────────────────────────── -->
+    <section id="page-faq" class="page" aria-label="Hjelp og FAQ">
+      <div class="content-narrow">
+        <div class="page-header">
+          <h2 class="section-title">❓ Hjelp &amp; FAQ</h2>
+          <p class="page-sub">Svar på vanlige spørsmål om biblioteket</p>
+        </div>
+        <div class="card" id="faq-list" role="list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ════════════════════════════════════════
+       FOOTER
+  ════════════════════════════════════════ -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>© 2025 Røyken Videregående Skole – Bibliotek</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <button class="footer-link" onclick="navigate('faq')">Hjelp</button>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <button class="footer-link" onclick="navigate('home')">Personvern</button>
+    </div>
+  </footer>
+
+  <!-- ════════════════════════════════════════
+       MODALER
+  ════════════════════════════════════════ -->
+
+  <!-- ── LEGG TIL BOK ──────────────────────── -->
+  <div id="modal-add-book" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-add-book-title">
+    <div class="modal modal-wide">
+      <button class="modal-close" onclick="closeModal('modal-add-book')" aria-label="Lukk">✕</button>
+      <h3 class="modal-title" id="modal-add-book-title">📕 Legg til bok</h3>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="book-title">Tittel <span class="required">*</span></label>
+          <input type="text" id="book-title" placeholder="Boktittel" />
+        </div>
+        <div class="form-group">
+          <label for="book-author">Forfatter <span class="required">*</span></label>
+          <input type="text" id="book-author" placeholder="Forfatterens navn" />
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="book-category">Kategori <span class="required">*</span></label>
+          <select class="form-control" id="book-category">
+            <option value="">Velg kategori…</option>
+            <option>Skjønnlitteratur</option>
+            <option>Krim &amp; Thriller</option>
+            <option>Historisk roman</option>
+            <option>Fantasy &amp; Science Fiction</option>
+            <option>Romantikk</option>
+            <option>Biografi &amp; Memoarer</option>
+            <option>Fagbøker</option>
+            <option>Ungdomslitteratur</option>
+            <option>Barnebøker</option>
+            <option>Poesi &amp; Drama</option>
+            <option>Annet</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="book-isbn">ISBN <span class="optional">(valgfritt)</span></label>
+          <input type="text" id="book-isbn" placeholder="978-82-…" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="book-desc">Beskrivelse <span class="optional">(valgfritt)</span></label>
+        <textarea id="book-desc" rows="3" placeholder="Kort beskrivelse av boken…"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Din vurdering <span class="required">*</span></label>
+        <div class="star-input" id="add-book-stars" role="radiogroup" aria-label="Velg stjerneklassifisering">
+          <span data-v="1" role="radio" tabindex="0" aria-label="1 stjerne">★</span>
+          <span data-v="2" role="radio" tabindex="0" aria-label="2 stjerner">★</span>
+          <span data-v="3" role="radio" tabindex="0" aria-label="3 stjerner">★</span>
+          <span data-v="4" role="radio" tabindex="0" aria-label="4 stjerner">★</span>
+          <span data-v="5" role="radio" tabindex="0" aria-label="5 stjerner">★</span>
+        </div>
+        <span class="form-hint">Klikk for å sette vurdering (1–5 stjerner)</span>
+      </div>
+
+      <div class="form-group">
+        <label for="book-review-text">Din anmeldelse <span class="required">*</span></label>
+        <textarea id="book-review-text" rows="4" placeholder="Skriv en kort anmeldelse av boken…"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-book')">Avbryt</button>
+        <button class="btn btn-primary" onclick="submitBook()">📚 Legg til bok</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SKRIV ANMELDELSE ───────────────────── -->
+  <div id="modal-add-review" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-review-title">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('modal-add-review')" aria-label="Lukk">✕</button>
+      <h3 class="modal-title" id="modal-review-title">✍️ Skriv anmeldelse</h3>
+
+      <div class="form-group">
+        <label>Vurdering <span class="required">*</span></label>
+        <div class="star-input" id="review-stars" role="radiogroup" aria-label="Velg stjerneklassifisering">
+          <span data-v="1" role="radio" tabindex="0" aria-label="1 stjerne">★</span>
+          <span data-v="2" role="radio" tabindex="0" aria-label="2 stjerner">★</span>
+          <span data-v="3" role="radio" tabindex="0" aria-label="3 stjerner">★</span>
+          <span data-v="4" role="radio" tabindex="0" aria-label="4 stjerner">★</span>
+          <span data-v="5" role="radio" tabindex="0" aria-label="5 stjerner">★</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="review-text">Anmeldelse <span class="required">*</span></label>
+        <textarea id="review-text" rows="5" placeholder="Del dine tanker om boken…"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-add-review')">Avbryt</button>
+        <button class="btn btn-primary" onclick="submitReview()">Publiser anmeldelse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── RAPPORTER INNHOLD ──────────────────── -->
+  <div id="modal-report" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-report-title">
+    <div class="modal">
+      <button class="modal-close" onclick="closeModal('modal-report')" aria-label="Lukk">✕</button>
+      <h3 class="modal-title" id="modal-report-title">🚩 Rapporter innhold</h3>
+      <p class="modal-desc">
+        Rapporter innhold som er upassende, støtende eller bryter retningslinjene.
+        Rapporten vil bli gjennomgått av en administrator.
+      </p>
+
+      <div class="form-group">
+        <label for="report-reason">Årsak <span class="required">*</span></label>
+        <select class="form-control" id="report-reason">
+          <option>Upassende språk</option>
+          <option>Spam eller reklame</option>
+          <option>Falsk informasjon</option>
+          <option>Trakassering eller mobbing</option>
+          <option>Opphavsrettsbrudd</option>
+          <option>Annet</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="report-comment">Kommentar <span class="optional">(valgfritt)</span></label>
+        <textarea id="report-comment" rows="3" placeholder="Beskriv problemet nærmere…"></textarea>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-report')">Avbryt</button>
+        <button class="btn btn-danger" onclick="submitReport()">Send rapport</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── BEKREFT ADMIN RETTIGHETER OG BEKREFT SLETTING ───────────────────── -->
+  <div id="modal-confirm" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-confirm-title">
+    <div class="modal modal-sm">
+      <h3 class="modal-title" id="modal-confirm-title">⚠️ Bekreft</h3>
+      <p id="modal-confirm-text" class="modal-desc"></p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" onclick="closeModal('modal-confirm')">Avbryt</button>
+        <button class="btn btn-danger" id="modal-confirm-ok">Bekreft</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       JAVASCRIPT – lastes i riktig rekkefølge
+  ════════════════════════════════════════ -->
+  <script type="module" src="./Scripts/firebase-config.js"></script>
+  <script type="module" src="./Scripts/auth.js"></script>
+  <script type="module" src="./Scripts/books.js"></script>
+  <script type="module" src="./Scripts/reviews.js"></script>
+  <script type="module" src="./Scripts/admin.js"></script>
+  <script type="module" src="./Scripts/app.js"></script>
+
+</body>
+</html>
